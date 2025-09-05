@@ -2,14 +2,26 @@ import jsQR from './jsQR.mjs';
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
-    id: "ScanQrImage",
-    title: "Open QR code link",
+    id: "OpenQrLinkNewTab",
+    title: "Open QR link in new tab",
+    contexts: ["image"]
+  });
+
+  chrome.contextMenus.create({
+    id: "OpenQrLinkNewWindow",
+    title: "Open QR link in new window",
+    contexts: ["image"]
+  });
+
+  chrome.contextMenus.create({
+    id: "OpenQrLinkPrivateWindow",
+    title: "Open QR link in private window",
     contexts: ["image"]
   });
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId === "ScanQrImage") {
+  if (info.menuItemId.startsWith('OpenQrLink')) {
     const imageUrl = info.srcUrl;
 
     // Fetch image
@@ -26,14 +38,24 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
                   ? await decodeVectorImage(imageUrl)
                   : await decodeRasterImage(blob);
 
-    // Open in new tab if it's a web-link
-      if (!code)
-        showAlert(tab, 'QR code not found.')
-      else if (code.data.startsWith("http")) {
-        chrome.tabs.create({ url: code.data });
-      } else {
-        showAlert(tab, 'QR code is not a link.')
+    // Open if QR code is a web-link
+    if (!code)
+      showAlert(tab, 'QR code not found.')
+    else if (!code.data.startsWith("http")) {
+      showAlert(tab, 'QR code is not a link.')
+    } else {
+      switch(info.menuItemId) {
+        case "OpenQrLinkNewTab":
+          chrome.tabs.create({ url: code.data });
+          break;
+        case "OpenQrLinkNewWindow":
+          chrome.windows.create({ url: code.data });
+          break;
+        case "OpenQrLinkPrivateWindow":
+          chrome.windows.create({ url: code.data, incognito: true });
+          break;
       }
+    }
   }
 });
 
