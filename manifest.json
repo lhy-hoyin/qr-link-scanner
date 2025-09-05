@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "QR Code Weblink Opener",
+  "version": "1.0",
+  "description": "Scan & open QR code weblinks found on websites without needing your phone (for when you are already on your computer).",
+  "permissions": ["contextMenus", "activeTab", "scripting", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "incognito": "split",
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
+}
