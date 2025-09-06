@@ -38,11 +38,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     if (blob.type === 'image/svg+xml') {
       showAlert(tab, "Sorry, vector image (SVG) not supported currently.");
       return;
+
+      //const code = await decodeVectorImage(tab, imageUrl);
+      // ...
+      //return;
     }
 
-    const code = (blob.type === 'image/svg+xml')
-                  ? await decodeVectorImage(imageUrl)
-                  : await decodeRasterImage(blob);
+    const code = await decodeRasterImage(blob);
 
     // Open if QR code is a web-link
     if (!code)
@@ -82,25 +84,47 @@ async function decodeRasterImage(blob) {
 };
 
 // is there a JS library to convert vector image to raster image?
+// Sample SVG image: https://www.the-qrcode-generator.com/
+async function decodeVectorImage(tab, imageUrl) {
+  const response = await fetch(imageUrl);
+  const svgText = await response.text();
 
-async function decodeVectorImage(imageUrl) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = imageUrl;
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    args: [svgText],
+    func: async (svgText) => {
+      const img = document.createElement('img');
+      img.src = 'data:image/svg+xml;base64,' + btoa(encodeURIComponent(svgText));
+      await img.decode();
 
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      resolve(jsQR(imageData.data, imageData.width, imageData.height));
-    };
+      // Draw to canvas
+      const bitmap = await createImageBitmap(img);
+      const offscreenCanvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const ctx = offscreenCanvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0);
+      const imageData = ctx.getImageData(0, 0, offscreenCanvas.width, offscreenCanvas.height);
 
-    img.onerror = () => reject("Image load failed");
+      return {
+        data: Array.from(imageData.data),
+        width: imageData.width,
+        height: imageData.height
+      };
+    }
   });
+
+  // Convert back to Uint8ClampedArray
+  const imageData = {
+    data: new Uint8ClampedArray(result.data),
+    width: result.width,
+    height: result.height
+  }
+
+  console.log('vector', result, imageData)
+
+  // Decode with jsQR
+  const output = jsQR(imageData.data, imageData.width, imageData.height);
+  console.log('decoded', output)
+  return output;
 };
 
 function showAlert(tab, message) {
