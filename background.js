@@ -52,7 +52,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     } else {
       switch(info.menuItemId) {
         case "QrLinkOpenNewTab":
-          chrome.tabs.create({ url: code.data, focused: true });
+          chrome.tabs.create({ url: code.data });
           break;
         case "QrLinkOpenNewWindow":
           chrome.windows.create({ url: code.data });
