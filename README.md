@@ -1,8 +1,8 @@
-# QrLinkScanner
+# QR Link Scanner
 
 _You are browsing on your computer and comes across a web page showing an image of a QR link[^1] that isn't hyperlinked. You want to open it on your computer, so now you have to pull out your phone camera to scan it, copy the weblink and send it from your phone to your computer. Then finally you can see on your computer. Hate it, don't cha?_
 
-QrLinkScanner is a Chrome extension that lets you scan QR links from images on web pages and quickly open or copy the weblink.
+QR Link Scanner is a Chrome extension that lets you scan QR links from images on web pages and quickly open or copy the weblink.
 
 [^1]: QR code pointing to a weblink
 
