@@ -3,7 +3,7 @@
   "name": "QR Link Scanner",
   "version": "1.0",
   "description": "Scan & open QR links found on websites without needing your phone camera (for when you are already on your computer).",
-  "permissions": ["contextMenus", "activeTab", "scripting", "tabs"],
+  "permissions": ["contextMenus", "activeTab", "scripting", "tabs", "clipboardWrite"],
   "host_permissions": ["<all_urls>"],
   "incognito": "split",
   "background": {

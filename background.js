@@ -2,26 +2,32 @@ import jsQR from './jsQR.mjs';
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
-    id: "OpenQrLinkNewTab",
+    id: "QrLinkOpenNewTab",
     title: "Open QR link in new tab",
     contexts: ["image"]
   });
 
   chrome.contextMenus.create({
-    id: "OpenQrLinkNewWindow",
+    id: "QrLinkOpenNewWindow",
     title: "Open QR link in new window",
     contexts: ["image"]
   });
 
   chrome.contextMenus.create({
-    id: "OpenQrLinkPrivateWindow",
+    id: "QrLinkOpenPrivateWindow",
     title: "Open QR link in private window",
+    contexts: ["image"]
+  });
+
+  chrome.contextMenus.create({
+    id: "QrLinkCopyAddress",
+    title: "Copy link address",
     contexts: ["image"]
   });
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId.startsWith('OpenQrLink')) {
+  if (info.menuItemId.startsWith('QrLink')) {
     const imageUrl = info.srcUrl;
 
     // Fetch image
@@ -45,14 +51,17 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       showAlert(tab, 'QR code is not a link.')
     } else {
       switch(info.menuItemId) {
-        case "OpenQrLinkNewTab":
-          chrome.tabs.create({ url: code.data });
+        case "QrLinkOpenNewTab":
+          chrome.tabs.create({ url: code.data, focused: true });
           break;
-        case "OpenQrLinkNewWindow":
+        case "QrLinkOpenNewWindow":
           chrome.windows.create({ url: code.data });
           break;
-        case "OpenQrLinkPrivateWindow":
+        case "QrLinkOpenPrivateWindow":
           chrome.windows.create({ url: code.data, incognito: true });
+          break;
+        case "QrLinkCopyAddress":
+          copyTextToClipboard(tab, code.data);
           break;
       }
     }
@@ -70,7 +79,7 @@ async function decodeRasterImage(blob) {
 
   // Decode with jsQR
   return jsQR(imageData.data, imageData.width, imageData.height);
-}
+};
 
 // is there a JS library to convert vector image to raster image?
 
@@ -92,12 +101,23 @@ async function decodeVectorImage(imageUrl) {
 
     img.onerror = () => reject("Image load failed");
   });
-}
+};
 
 function showAlert(tab, message) {
   chrome.scripting.executeScript({
     target: { tabId: tab.id },
     args: [message],
     func: (msg) => { alert(msg); }
+  });
+};
+
+function copyTextToClipboard(tab, text) {
+  chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    args: [text],
+    func: (text) => {
+      navigator.clipboard.writeText(text)
+        .catch((err) => console.error("CopyToClipboard failed", err));
+    }
   });
 };
